@@ -1,0 +1,8 @@
+com\luism\proyectobibliotecaluism\vista\Launcher.class
+controlador\ControladorNuevoLibro.class
+module-info.class
+com\luism\proyectobibliotecaluism\vista\VistaPrincipal.class
+com\luism\proyectobibliotecaluism\vista\VistaNuevoLibro.class
+controlador\ControladorPrincipal.class
+modelo\Biblioteca.class
+modelo\Libro.class
