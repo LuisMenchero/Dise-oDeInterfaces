@@ -7,6 +7,7 @@ package controlador;
 import com.luism.proyectobibliotecaluism.vista.VistaNuevoLibro;
 import com.luism.proyectobibliotecaluism.vista.VistaPrincipal;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -17,6 +18,7 @@ import javafx.scene.control.RadioButton;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
+import javafx.scene.input.MouseButton;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
@@ -60,6 +62,40 @@ public class ControladorPrincipal {
         vistaPrincipal.getListViewLibros().setItems(filtrados);
         vistaPrincipal.mostrarContador(filtrados.size(), listaOriginal.size());
 
+        var propiedadSeleccion = vistaPrincipal.getListViewLibros().getSelectionModel().selectedItemProperty();
+
+        vistaPrincipal.getMenuItemLibro1().disableProperty().bind(
+            Bindings.createBooleanBinding(() -> {
+                Libro seleccionado = propiedadSeleccion.get();
+                return seleccionado == null || !seleccionado.isDisponible();
+            }, propiedadSeleccion)
+        );
+
+        vistaPrincipal.getMenuItemLibro2().disableProperty().bind(
+            Bindings.createBooleanBinding(() -> {
+                Libro seleccionado = propiedadSeleccion.get();
+                return seleccionado == null || seleccionado.isDisponible();
+            }, propiedadSeleccion)
+        );
+
+        vistaPrincipal.getMenuItemLibro1().setOnAction(e -> {
+            Libro libroSeleccionado = propiedadSeleccion.get();
+            if (libroSeleccionado != null) {
+                libroSeleccionado.prestar();
+                vistaPrincipal.getListViewLibros().getSelectionModel().clearSelection(); // Esto dispara el bind automáticamente
+                mostrarMensaje("Libro prestado.");
+            }
+        });
+
+        vistaPrincipal.getMenuItemLibro2().setOnAction(e -> {
+            Libro libroSeleccionado = propiedadSeleccion.get();
+            if (libroSeleccionado != null) {
+                libroSeleccionado.devolver();
+                vistaPrincipal.getListViewLibros().getSelectionModel().clearSelection(); // Esto dispara el bind automáticamente
+                mostrarMensaje("Libro devuelto.");
+            }
+        });
+
         vistaPrincipal.getTextFieldFiltro().textProperty().addListener((obs, viejo, nuevo) -> {
             actualizarLista();
             mostrarMensaje("Busqueda por texto.");
@@ -72,7 +108,6 @@ public class ControladorPrincipal {
             } else {
                 mostrarMensaje("Filtrado por genero: " + nuevo + ".");
             }
-
         });
 
         vistaPrincipal.getGrupoFiltros().selectedToggleProperty().addListener((obs, viejo, nuevo) -> {
@@ -83,42 +118,36 @@ public class ControladorPrincipal {
             } else {
                 mostrarMensaje("Filtrado por" + seleccion.getText().toLowerCase() + ".");
             }
-
         });
 
-        vistaPrincipal.getListViewLibros().getSelectionModel().selectedItemProperty().addListener((obs, libroAnterior, libroSeleccionado) -> {
+        propiedadSeleccion.addListener((obs, libroAnterior, libroSeleccionado) -> {
             mostrarFichaLibro(libroSeleccionado);
-            mostrarMensaje("Libro seleccionado.");
+            if (libroSeleccionado != null) {
+                mostrarMensaje("Libro seleccionado.");
+            }
 
             vistaPrincipal.getListViewLibros().getContextMenu().setOnAction(e -> {
                 eliminarLibroLista(libroSeleccionado);
             });
+        });
 
-            try {
-                if (libroSeleccionado.isDisponible()) {
-                    vistaPrincipal.getMenuItemLibro1().setDisable(false);
-                    vistaPrincipal.getMenuItemLibro2().setDisable(true);
-                } else {
-                    vistaPrincipal.getMenuItemLibro1().setDisable(true);
-                    vistaPrincipal.getMenuItemLibro2().setDisable(false);
+        
+        vistaPrincipal.getListViewLibros().setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2 && event.getButton() == MouseButton.PRIMARY) {
+                Libro seleccionado = propiedadSeleccion.get();
+                if (seleccionado != null) {
+                    VistaNuevoLibro ventanaNuevoLibro = new VistaNuevoLibro(stage, vistaPrincipal, modelo, this);
+                    ventanaNuevoLibro.getTextFieldAutor().setText(seleccionado.getAutor());
+                    ventanaNuevoLibro.getTextFieldTitulo().setText(seleccionado.getTitulo());
+                    ventanaNuevoLibro.getComboBoxGenero().getSelectionModel().select(seleccionado.getGenero());
+                    ventanaNuevoLibro.getSpinnerAño().getValueFactory().setValue(seleccionado.getAnio());
+                    ventanaNuevoLibro.getSpinnerNumPaginas().getValueFactory().setValue(seleccionado.getPaginas());
+
+                    mostrarMensaje("Modificación de libro.");
+                    ventanaNuevoLibro.showAndWait();
+                    mostrarMensaje("Libro modificado.");
                 }
-            } catch (Exception e) {
             }
-
-            vistaPrincipal.getMenuItemLibro1().setOnAction(e -> {
-                libroSeleccionado.prestar();
-                vistaPrincipal.getListViewLibros().getSelectionModel().clearSelection();
-                mostrarMensaje("Libro prestado.");
-                vistaPrincipal.getMenuItemLibro1().setDisable(true);
-                vistaPrincipal.getMenuItemLibro2().setDisable(true);
-            });
-            vistaPrincipal.getMenuItemLibro2().setOnAction(e -> {
-                libroSeleccionado.devolver();
-                vistaPrincipal.getListViewLibros().getSelectionModel().clearSelection();
-                mostrarMensaje("Libro devuelto.");
-                vistaPrincipal.getMenuItemLibro1().setDisable(true);
-                vistaPrincipal.getMenuItemLibro2().setDisable(true);
-            });
         });
 
         vistaPrincipal.getMenuItemArchivo1().setOnAction(e -> {
@@ -151,7 +180,6 @@ public class ControladorPrincipal {
             informacion.setContentText("Este es el Proyecto de la Biblioteca de 2º de DAM.\nHecho por Luis Mechero.");
             mostrarMensaje("Información -Acerca de-");
             informacion.showAndWait();
-
         });
     }
 

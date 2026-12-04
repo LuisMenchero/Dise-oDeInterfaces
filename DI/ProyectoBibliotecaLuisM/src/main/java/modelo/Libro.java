@@ -66,6 +66,7 @@ public class Libro {
     public boolean isDisponible() {
         return disponible;
     }
+            
 
     /**
      * @return false si el libro ya estaba prestado (no cambia nada)

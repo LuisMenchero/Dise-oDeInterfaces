@@ -63,6 +63,12 @@ public class ControladorNuevoLibro {
             aviso.setHeaderText("AVISO: El genero del libro esta vacío");
             aviso.showAndWait();
         } else {
+            for (Libro libroAct : modelo.getLibros()) {
+                if (titulo.equalsIgnoreCase(libroAct.getTitulo())) {
+                    modelo.getLibros().remove(libroAct);
+                    break;
+                }
+            }
             modelo.agregar(new Libro(titulo, autor, año, numPaginas, generoLiterario, true));
             comprobarSiNuevoGenero(generoLiterario);
 
@@ -97,4 +103,5 @@ public class ControladorNuevoLibro {
         }
         vistaPrincipal.getComboBoxGenero().getItems().add(generoLiterario);
     }
+
 }
